@@ -1,0 +1,30 @@
+name: Focus translate test
+on:
+  push:
+    paths:
+      - 'focus-translation-test/**'
+      - '.github/workflows/focus-translate-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Translate sample
+        run: |
+          python - <<'PY'
+          import json, urllib.parse, urllib.request
+          text='''[[[ID0001]]] Meten is weten\n[[[ID0002]]] Wat is fysica?\n[[[ID0003]]] Vul de tabel aan.\n[[[ID0004]]] De snelheid neemt toe.\n[[[ID0005]]] Bereken de gemiddelde snelheid.'''
+          params=urllib.parse.urlencode({'client':'gtx','sl':'nl','tl':'ru','dt':'t','q':text})
+          req=urllib.request.Request('https://translate.googleapis.com/translate_a/single?'+params,headers={'User-Agent':'Mozilla/5.0'})
+          with urllib.request.urlopen(req,timeout=60) as r: data=json.loads(r.read().decode('utf-8'))
+          out=''.join(x[0] for x in data[0] if x and x[0])
+          print(out)
+          open('focus-translation-test-output.txt','w',encoding='utf-8').write(out)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: focus-translation-test-output
+          path: focus-translation-test-output.txt
